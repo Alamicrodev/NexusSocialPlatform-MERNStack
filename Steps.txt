@@ -1,0 +1,494 @@
+786 
+
+_________________ BACKEND ______________________________________________________
+
+npm init -y              //generates package.json
+npm install express  
+npm install -D typescript ts-node-dev @types/node @types/express
+npx tsc --init    //generates tscofig.json can copy stuff from this project   
+npm install dotenv cors helmet 
+npm install mongoose //if you use mongoose lol  
+add scripts to package.json   //copy from this project
+
+create .env file 
+
+Now create full project strucutre in src folder 
+
+
+1. App.ts and Server.ts with commented out routes in backend/src/   
+
+2. Write src/config  like connectDB.ts, cloudinary.ts, redis.ts or others(as needed) etc. 
+
+3. write src/utils like apiError.ts, apiResponse.ts, and asyncWrapper.ts. 
+
+4. write basic middleware in src/middleware: errorHandler.middleware.ts, notFound.middleware.ts.
+
+5. write app relevant types in src/types: express.d.ts (to augment express types add req.user), models.types.ts(for all models), socket.types.ts(for socket.io).
+
+6. write app relevant models in src/models: all relevant models. 
+
+7. write extra middleware in src/middleware: like auth.middleware.ts, rbac.middleware.ts, upload.middleware.ts(for uploading files using cloudinary and multar). 
+
+8. write util in src/utils for sending emails using nodemailer: sendEmail.ts 
+
+9. start working auth module: 
+     -  in src/utils create generateTokens.ts: creates utility functions to create refreshToken and accessToken.  
+     -  in src/modules/auth create auth.validation.ts(creating runtime validation with zod and typescript types with zod) for signup, login, forgot password, resetpassword situations.
+     -  in src/middleware create validate.middleware.ts for validation middleware. (the middleware uses zodschema to validate any coming input from the req)
+     -  in src/modules/auth create auth.service.ts  (basically controller functions without actual controllers, just services)
+        ` signup (creates the user and sends the verification email), login, refresh token (rotation: every refresh replaces the old refresh token), logout, verify email, resend verification, forgot password, reset password
+        ` login refuses unverified accounts with the machine readable code EMAIL_NOT_VERIFIED (so the frontend can show a "resend verification email" button)
+        ` login refuses google accounts (they have no password) with a clear message "This account uses Google sign-in" instead of a generic invalid credentials
+        ` forgot password always answers 200 (so nobody can find out which emails exist) and sends nothing to google accounts, since google accounts are not supposed to get a password
+        ` verify email logs the user in right away: it sets the refresh token cookie and redirects the browser to the frontend (CLIENT_URL/?verified=true, or CLIENT_URL/verify-email/failed?error=... when the link is bad)
+     -  in src/modules/auth create auth.controllers.ts   (these are controller functions )
+        ` exchange-code controller: swaps a one time code stored in redis (30 seconds) for tokens. Only the mobile google login needs it, the web flow uses the refresh cookie instead.
+     -  in src/modules/auth create auth.routes.ts    (these are routes for the controllers with relevant validation middlewares added for validation etc)
+
+
+10. write passport.ts in src/config to integrate googleOauth in sign up. 
+     - in src/modules/auth/auth.controllers.ts      (add controllers for googleOauth)
+       ` googleAuth / googleMobileAuth start the login (the state value says web or mobile)
+       ` googleAuthCallback (web): saves the refresh token, sets it in the httpOnly cookie and redirects to the frontend. The frontend does a silent refresh when it loads and that logs the user in, so no code exchange is needed. Errors redirect to CLIENT_URL/login?error=...
+       ` googleMobileCallback (mobile): cookies don't work in a mobile app, so it stores both tokens in redis under a one time code and redirects to the app deep link. The app then calls /auth/exchange-code.
+       ` TODO before production: state is a fixed "web"/"mobile" string. Make it a random value saved in a short lived cookie and check it in the callback (stops login CSRF)
+     - in src/modules/auth/auth.routes.ts           (add routes for googleOauth)
+     - google cloud console: create an OAuth web client, add http://localhost:5000/api/v1/auth/google/callback as authorized redirect uri (it must match the passport callbackURL exactly) and add yourself as a test user.
+       .env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, CLIENT_URL, MOBILE_DEEP_LINK_SCHEME
+
+
+11. Make sure all the stuff is mobile app friendly especially auth.  
+    
+
+10. Start working with users module(follow this rules to create any module you want now): 
+    - in src/modules/users/users.validation.ts (creating runtime validation with zod and typescript types with zod)
+       ` before creating validation, think about all coming in information from a req that you might want to validate e.g req.body(put, patch, post req) req.query(after? in url )  and req.params(in url)
+       ` usually we only create validations for post/patch/put requests. 
+       ` list all potential urls of this module and then, think about the sort of data that will come in each kind of req and write validations for it. 
+       ` also create types from those validation schemas and then export them to use them in services.ts incoming data validation
+       ` the final file also has: updatePreferencesSchema (theme, language), notification preferences (email and push are both required), update password (current, new, confirm) and the profile update (bio, profilePicture)
+     - in src/modules/users/users.services.ts write services. U can use types from zod :) 
+       ` profile, search users, follow/unfollow, followers/following lists (the Follow model is separate, there are no followers arrays on User), update profile (picture upload with cloudinary)
+       ` getMyProfileService: returns the safe user (no password, no tokens), hasPassword (so the frontend knows if it is a google account), followersCount and followingCount
+       ` updatePasswordService: checks the current password, keeps the current refresh token and removes all the others (logs out other devices). Google accounts are refused, they have no password.
+       ` updateNotificationPreferencesService and updatePreferencesService (the user model has notifications { email, push } and preferences { theme, language })
+     - in src/modules/users/users.controllers.ts write controllers. 
+     - in src/modules/users/users.routes.ts write routes. (make sure you don't forget necessary middlewares like validation, verifyJWT, or RBAC or PBAC) 
+       ` register the /me routes (/me, /me/password, /me/notifications, /me/preferences) before /:username, or "me" gets treated as a username
+     - roles and permissions (used by rbac middleware, admin, blogs and the frontend guards):
+       ` role (only one): user | moderator | admin
+       ` permissions (a list, any combination): comment:media, blog:write, post:story, go:live, create:poll (the last three are for future features)
+       ` there is no author role: writing blogs is the blog:write permission (admins bypass). Keep the Role and Permission types in src/types/models.types.ts
+
+
+11. Start working with the posts module :)
+     - in src/modules/posts/posts.validation.ts  (to validate incoming url req.body/req.query or req.params)
+     - in src/modules/posts/posts.services.ts 
+     - in src/modules/posts/posts.controller.ts 
+     - in src/modules/posts/posts.routes.ts 
+     
+
+12. Start working with the comments module :)  (same things)
+     - comments.validation.ts   (to validate incoming url req.body/req.query or req.params and for creating types) using zod.
+     - comments.servervices.ts 
+     - comments.controller.ts 
+     - comments.routes.ts 
+
+
+13. Write socket.ts in src/socket.ts for notifications and realtime messages. 
+    - Write emitters (emitNewMessage.ts, and emitNotification.ts) in src/socket/ts.
+      `These emit a message to a room or a socket(single logged in user).  
+      ` emitNewMessage sends two things: newMessage to the conversation room (the flat message plus conversationId, so the frontend can put it straight into its cache) and newMessageNotification to the recipient's personal room (conversationId + sender, for the unread badge even if that conversation is not open)
+    - Write eventHandlers in src/socket/handlers like chat.handler.ts and notification.handler.ts.   
+      `These handle an event emitted by the client.  
+      ` chat.handler.ts events: joinConversation (checks the user is a participant, then socket.join(conversationId). Nothing joins a conversation room automatically), leaveConversation, typing and stopTyping (sent to everyone in the room except the sender)
+
+
+14. Start working with the messages module [conversation model] :) (We will create )
+    - messages.service.ts     
+      ` get or create conversation, getAllConversations, getMessages in a conversation, sendMessage, markMessagesAsReadService, deleteMessageService, deleteConversation service
+    - messages.controller.ts, (here on sending a message(adding to db) we will also trigger emitNewMessage.ts)
+    - messages.routes.ts 
+
+15. Start working with the Notification module. 
+    - notifications.service.ts        
+    - notifications.controller.ts    
+    - notifications.routes.ts 
+    
+16. in src/utils create sendNotification.ts  (makes sending notif much easier)
+    - Creates a Notification object using Notification Model. 
+    - Then if the user has that specifc Notification Type(email and push) turned  on:
+    - This util sends users Notifications thorugh email and push(Web Socket)
+
+
+17. Start working with the reports module.     //reports are also used for role/permission requests and blog republish requests, see below
+    - reports.validation.ts   (create: type post | comment | account | blog + the matching id + reason 1 to 500 characters. Update status: status + optional adminMsg. List filters: status, type, page, limit)
+    - in src/modules/reports create reports.populate.ts   (ONE shared REPORT_POPULATE list used by every report query. Created because the same populate chain was copied into four services and they drifted apart (my reports forgot reviewedBy).)
+      ` reporter (username, profilePicture), post (text, media), comment (text, post -> the parent post id, so an admin can open the post a comment belongs to), account (username, profilePicture), blog (title, slug, coverImage, author, status), reviewedBy (username)
+    - reports.service.ts
+      ` createReportService: only one pending report per reporter and target (409 while the earlier one is pending, a resolved one doesn't block a new one)
+      ` self reports are allowed on purpose: a self-report on your own account is a role/permission request, a self-report on your own blog is a republish request (only accepted when staff archived that blog and the reason starts with [REPUBLISH REQUEST])
+      ` getMyReportsService, getReportsService (admin/moderator, filter by status and type), getReportService (staff or the reporter)
+      ` updateReportStatusService: saves status, adminMsg and reviewedBy, and when the status becomes resolved or dismissed it notifies the reporter with sendNotification (type report:reviewed, the email only shows the admin comment if there is one)
+      ` deleteReportService (admin)
+      ` every query uses .populate(REPORT_POPULATE). The status values are the same in validation, model and docs: pending, reviewed, resolved, dismissed.
+    - reports.controller.ts
+    - reports.routes.ts       (my-reports for any logged in user, list/get/update status for admin and moderator, delete for admin)
+    - add the notification type report:reviewed to the Notification model (the frontend notification list has to know how to show it too)
+
+
+18. Start working with the blogs module. 
+    - npm install sanitize-html   and   npm install -D @types/sanitize-html
+    - in src/utils create sanitizeBlogContent.ts   (blog content is html written in the editor and saved as is, so it has to be cleaned before saving: only safe tags, only syntax highlight classes, media only from your own cloudinary. Created because helmet and cors do nothing about html inside a request body (stored XSS). The frontend sanitizes again when it renders.)
+    - blogs.validation.ts 
+      ` create/update: title, content, excerpt, tags (sent as a JSON string in multipart, so parse them with parseJsonField(...), same gotcha as posts), status (draft | published, update can also see archived)
+      ` query: page, limit, tag, author, search for the public list, and status (draft | published | archived) for the author's own list
+      ` archive / delete body: optional reason (delete also takes reportId, so deleting a blog from a report resolves that report)
+    - blogs.service.ts 
+      ` createBlogService: slugify the title once (with a fallback for titles without latin letters) and store it, 409 if the slug exists, the cover must be an image, content goes through sanitizeBlogContent, status defaults to draft
+      ` updateBlogService: same sanitizing, the slug stays the same when the title changes (shared links keep working), an archived blog cannot change status here, it has to go through republish (otherwise authors could undo a moderator)
+      ` getBlogsService (public, published only, filters by tag, author, search) and getBlogBySlugService (published only)
+      ` getAuthorBlogsService (the author's own blogs, every status, optional ?status= filter, no content)
+      ` getBlogForEditService (GET /blogs/my-blogs/:blogId): only the author can load their own blog, any status, with content. Created because an author must be able to open drafts and archived posts to edit them and the public slug route only returns published ones.
+      ` getBlogForReviewService (GET /blogs/review/:blogId): admin and moderator, read only, never returns drafts. Created so staff can read an archived post when its author asks for a republish, without giving staff access to the edit route.
+      ` archiveBlogService (author, moderator or admin): also saves archivedBy and archiveReason in the Blog model, so we know if the author or staff archived it
+      ` republishBlogService (PATCH /blogs/:blogId/republish): staff can republish any archived blog, an author only the ones they archived themselves
+      ` deleteBlogService (author or admin): when a reportId is given it also resolves that report
+      ` upload media (image, video or audio only, documents are refused): returns the url the editor puts in the content
+    - blogs.routes.ts       (create, update, read, and delete a blog) (create route for uploading media in a blog, so frontend gets link, it can put in richtext)
+      ` create and update need the blog:write permission (admins bypass)
+      ` /my-blogs/:blogId and /review/:blogId have two segments, so they never get mixed up with /:slug
+    - blogs.controller.ts 
+
+
+19. Start working with the admin module. 
+    - admin.validation.ts     (ban reason, role, permissions (the full list), bulk email: subject, html and optional userIds)
+    - admin.service.ts        (search users, get a user, ban/unban, change role, change permissions, bulk email: without userIds it goes to everyone)
+      ` change permissions takes the full permissions array and replaces the old one, so it has to be allowed to be empty or the last permission can never be removed
+    - admin.controller.ts
+    - admin.routes.ts         (admin only. Reports have their own routes for admin + moderator, see the reports module)
+
+
+20. Start working with the payment module in payments.modules. 
+    - add filter to express.json() middleware in app.js to not run for stripe webhook. 
+    - payment.service.ts 
+    - payment.controller.ts     
+    - payment.routes.ts   
+    - add routes to routes.ts 
+
+
+21. Finally, we start working on docs. 
+    - in src/config create swagger.ts 
+    - create docs in src/docs for each module with route. 
+    - import swaggerui and generateOpenAPIDocument function in app.ts
+    - import all docs in app.ts from src/docs 
+    - create api document route in app.ts: api/v1/docs, with swagger.serve
+    - keep the docs in sync when a route changes (e.g. preferences, ?status= on my-blogs, blog edit/review/republish routes, reports accepting type blog, role enum without author)
+
+
+________________________ END OF BACKEND ________________________________________________
+
+________________________ FRONTEND ________________________________________________
+
+npm create vite@latest Frontend -- --template react-ts   //choose ESLint when it asks which linter to use
+cd Frontend
+
+# Core
+npm install react-router-dom @reduxjs/toolkit react-redux @tanstack/react-query @tanstack/react-query-devtools axios
+
+# Forms & validation (you already use Zod on the backend — reuse the mental model)  //hookform gives us a sort of hook that makes it easy to implement forms without having to create many useState vars. 
+npm install react-hook-form @hookform/resolvers zod 
+
+# Sockets
+npm install socket.io-client
+
+# Utility
+npm install clsx tailwind-merge date-fns
+
+# Tailwind v4 (this is the current install method — no init/config file needed)
+npm install tailwindcss @tailwindcss/vite
+
+
+1. Setup:  
+   - Update vite.config.ts: tells vite how to build and serve the react application.
+   - vite.config.ts: add react() and tailwindcss() in plugins.
+   - vite.config.ts: add alias "@" for src folder in resolve (for imports). 
+   - update tsconfig.json and tsconfig.app.json — add path mapping so TypeScript understands the alias too (check what we added in "compileroptions" called "paths")
+   - replace everything in src/index.css with @import "tailwindcss";
+   - Build the folder structure in Frontend/src. 
+   - From config/env.ts copy the util function to import all env vars from a single place. 
+   - In src/lib/utils.ts add cn function (to fix tailwind classes conflicts and cleaning, only if you use tailwind)
+
+
+2. Build the shared API axios module, and other shared modules: 
+   - write the types in src/types/api.ts
+   - write the axios instance in src/lib/axios.ts (where 15-min access token + httpOnly refresh cookie design gets implemented.)
+   - GLOBAL USE: create hook useIntersectionObserver.ts in src/hooks (to observe an html element appearing on screen(on scroll) and run a callback function as a result)
+   - GLOBAL USE: create src/lib/errors.ts/getErrorMessage  to extract error message from an error. 
+   - GLOBAL USE: create src/lib/downloadFile.ts  to help us download any file after storing it as blob. 
+   - GLOBAL USE: create src/lib/textParsing.ts to help parse text and parse #hashtag and @mentions.
+   - create src/lib/socket.ts to create socket client connections. 
+   - create src/app/socketProvider.ts to create socketprovider which wraps arround the app. 
+
+
+3. Setup Redux Store and Tanstack Query: 
+   - in src/lib/queryClient.ts (Tanstack Query)  //used for fetching, caching, synchronizing, and updating server state in web applications.
+   - in src/app/store.ts setup redux store.
+   - in src/hooks.ts write typed hooks [useAppDispatch, useAppSelector] for redux (so you never have to write useSelector<RootState> manually again). 
+   - in src/main.tsx wrap the <App/> with relevant wrappers like: Provider(for redux), QueryClientProvider(for tanstack query) 
+
+
+4. Start working on auth feature: 
+   - Write the relevant types in src/features/auth/types.ts
+   - Write the authSlice for reduxStore in src/features/auth/authSlice.ts 
+   - Work on the api calls for auth in src/features/auth/api/authApi.ts 
+     ^ loginRequest, signupRequest, logoutRequest, refreshTokenRequest, forgotPasswordRequest, resetPasswordRequest (POST /auth/reset-password/confirm), resendVerificationRequest
+   - Write TanStack hooks for auth feature in src/features/auth/hooks/useAuth.ts
+     ^ useLogin, useSignup, useLogout, useResendVerification, useForgotPassword, useResetPassword
+   - Write zod schemas for form validation in src/feaures/auth/schemas.ts 
+     ^ login, signup, forgot password and reset password schemas (password: 8+ characters with one uppercase letter, the confirmation has to match)
+   - Write components like AuthInitializer.tsx, LoginForm.tsx, SignupForm.tsx in features/auth/components
+     ` GoogleButton.tsx (a plain link to {api baseURL}/auth/google. The browser has to leave our app and go through the backend to google, so it can't be an axios call. Used in LoginForm and SignupForm)
+     ` ForgotPasswordForm.tsx and ResetPasswordForm.tsx (the email form always shows the same "check your email" message. The reset form reads ?token= from the url, validates and posts the new password)
+     ` VerifiedBanner.tsx (small dismissible banner shown in the app when the url has ?verified=true, i.e. right after the user clicked the email verification link)
+     ` LoginForm.tsx also has: a "Forgot password?" link, the Google button, the oauth error message (reads ?error= from the url, it comes from the google callback redirect), a "resend verification email" button when the login error code is EMAIL_NOT_VERIFIED, and a "Use demo account" button that only fills the email and password fields (VITE_DEMO_EMAIL and VITE_DEMO_PASSWORD in .env, the button is hidden if they are not set. Those credentials are public, so the demo account must be a plain verified user, never an admin)
+     ` src/features/auth/utils/oauthErrors.ts (turns the ?error= codes of the google callback into readable messages)
+   - Write pages like LoginPage.tsx, SignupPage.tsx in pages. 
+     ^ ForgotPasswordPage.tsx, ResetPasswordPage.tsx and VerifyEmailFailedPage.tsx (the page the backend redirects to when an email verification link is invalid or expired, with a form to request a new link)
+   - in src/main.tsx wrap the <App/> with <AuthInitializer/> 
+
+
+5. Install shadcn and relevant components: 
+   - in frontend folder: npx shadcn@latest init     (then choose your theme)
+   - install components eg: npx shadcn@latest add button avatar sheet dropdown-menu dialog tabs switch separator skeleton dropdown-menu textarea skeleton input tooltip checkbox badge scroll-area       //the last three are used later by settings, admin and messages
+   - these components are in src/components/ui  (you can edit the code, it belongs to you) 
+
+
+6. Start working on the App NavBar(the one reached after login).   //if its not that complex, you can build it within the AppLayout.tsx in section below.
+   - For Notification(unread count) API call, we work on src/features/notifications/api/notificationsApi.ts
+   - For Messages(unread count) API call, we work on src/features/messages/api/messagesApi.ts
+   - GLOBAL USE: Generate a hook with tanstack query(to manage server state of unread counts), in src/hooks/unreadCounts.ts 
+   - Create a small reusable notification badge in src/components/shared/NavBadge.tsx (will be used to show the small unread count next to messages/notification icons)
+   - Finally create a navBar in src/components/layout/Navbar.tsx
+   - GLOBAL USE: create src/hooks/useAccountMenuLinks.ts (returns the links of the avatar menu depending on who is logged in: Settings, Author studio (blog:write permission or admin), Admin panel (admin or moderator). The avatar menu just renders them, so the permission rules live in one place)
+   - note: the messages unread count in the unread counts hook must use the query key ['messages','unread-count'], the messages feature patches that same key when you read a conversation
+
+
+7. Start Working on Layout Pages in src/components/layout:         //these essentially show the children(pages) inside themselves using <outlet/> 
+   - PublicLayout.tsx for LandingPage (Home, Features, Tech Stack), BlogList and BlogPost page.  
+   - AuthLayout.tsx for LoginPage, SignUp Page (and the forgot password, reset password and verify email failed pages). 
+   - AdminLayout.tsx for admin pages. (settings style: back arrow + tabs. The tabs are filtered by role: Reports for admin and moderator, Users and Bulk email for admin only)
+   - SettingsLayout.tsx for settings pages. (back arrow + tabs. The tab links use replace, so clicking tabs doesn't pile up in the history, and the back arrow does navigate(-1) with a fallback to /feed when the page was opened directly)
+   - AuthorLayout.tsx for the author studio pages (/author). (settings style shell with a back arrow and a "New post" button. Created because writing blogs is its own area, like settings and admin, and shouldn't be mixed into the main app navigation)
+   - finally AppLayout.tsx for main app pages. (it also applies the theme saved in the backend preferences once per session, see the settings feature)
+
+
+8. Start Working on Routes and Guards in src/routes
+   - note: quickly create placeholder pages to pass them to routes as elements, then you can replace them with real ones when you actually make them. 
+   - GuestOnlyRoute.tsx (makes sure the user is not logged in)
+   - ProtectedRoute.tsx (makes sure the user is logged in. It has to wait for isInitialized from the auth slice, otherwise a page reload gets bounced to /login before the silent refresh has finished)
+   - RoleGuard.tsx (makes sure the user has the role. It takes an optional redirectTo, e.g. a moderator typing /admin/users is sent to /admin/reports instead of the feed)
+   - PermissionGuard.tsx (makes sure the user has a permission, admins bypass. Created because "author" is not a role anymore: /author needs the blog:write permission)
+   - AppRouter.tsx (brings all routes and layouts together. It grows with every feature, the final version has the real pages instead of the placeholders)
+     ` /admin is for admin + moderator, users and emails inside it have a second RoleGuard (admin only). /author is wrapped in PermissionGuard (blog:write).
+     ` forgot-password, reset-password and verify-email/failed sit inside AuthLayout but outside GuestOnlyRoute, since those links can be opened in a browser that is still logged in
+
+
+9. Work on some basic features upon which the posts feature depends on: 
+   - Reports (we need basic working reporting to report a post)
+     ` in src/features/reports create types.ts (createReportPayload type. The final file also has Report (with populated post/comment/account/blog), ReportType, ReportStatus, ReportFilters, ReportsResponse and ParsedRequest, needed later by the admin queue and "my reports")
+     ` in src/features/reports/api create reportsApi.ts (createReport. The final file also has getReports (type/status filters), getMyReports, updateReportStatus, deleteReport)
+     ` in src/features/reports/hooks create useCreateReport.ts (tanstack hook. It invalidates ['reports'], otherwise a report you just made is missing in "my reports" until a refresh)
+     ` in src/features/reports/components create ReportModal.tsx (type: post | comment | account | blog, so the same modal reports a profile and a blog too)
+     ` later (admin panel and settings need them, build these when you get there):
+       ^ in src/features/reports/hooks create useReports.ts (useReports: infinite with the filters in the key, useMyReports, useUpdateReportStatus, useDeleteReport. They invalidate ['reports'] because a status change moves a report between filtered lists)
+       ^ in src/features/reports/utils create parseRequest.ts (reports are also used for requests: a self-report on your own account is a role/permission request and a self-report on your own archived blog is a republish request, each marked by a [..] prefix in the reason. This tells the UI what a report really is)
+       ^ in src/features/reports/components create ReportCard.tsx (shared by the admin queue and "my reports": type/status badges, reporter, the reported content with its picture (post media, blog cover, profile avatar), links (a comment report links to its parent post), reason and admin message. Requests show a summary instead of the reason)
+   - Users (we need basic working to get users list while @ users in posts)
+     ` in src/features/users create types.ts (UserSearchResult and UserSearchResponse. The final file also holds the profile, follow list and settings types)
+     ` in src/features/users/api create usersApi.ts (searchUsers)
+     ` in src/featues/users/hooks create useSearchUsers.ts (tanstack hook for api call)
+
+
+10. Start Working on the Posts feature: 
+   - create necessary types in src/features/posts/types.ts
+   - create the api calls in src/features/posts/api/postsApi.ts
+   - create necessary hooks (Tanstack) in src/features/posts/hooks 
+      ` usePostsFeed.ts  (creates personal and public feed)
+      ` useLikePost.ts   (like and unlike posts with manually updating the cached data)
+      ` useCreatePost.ts (create post hook)
+      ` useDeletePost.ts (to delete posts)
+      ` useUpdatePost.ts 
+   - create necessary components in src/features/posts/components:
+     ~ For CreatePostModal/Bar ~
+     ` create MentionInput.tsx (a special input box that shows a little list that pops up when you @mention people)
+     ` create LocationMapPicker.tsx (used to pick location in map using leaflet) 
+        ^ npm install leaflet react-leaflet
+        ^ npm install -D @types/leaflet
+        ^ fix default style of leaflet in index.css just below importing tailwind (see there its easy to spot)
+     ` create LocationPicker.tsx  (a location picker)
+     ` create MediaPreviewItem (used to show media previews(icons) in CreatePostModal)
+     ` create CreatePostModal.tsx 
+     ` create CreatePostBar.tsx   (The basic bar that appears with simple textbox)
+     ~ For Post Card ~
+     ` create RichText.tsx  (textView that properly puts #s and @ in a link, will be used in comments too so put in shared components) 
+     ` create PostMediaCarousel.tsx (carousel for pictues and videos in post)
+     ` create AudioPlayer.tsx (audio player for audio files)
+     ` create PostDocumentList.tsx (document list for other files)
+     ` create PostLocationCard.tsx (to show post location)
+     ` create EditPostModal.tsx (to edit post)
+     ` create PostCard.tsx in
+     ~ For Post List ~ 
+     ` create PostSkeleton.tsx (shows a skeleton when posts are loading)
+     ` create PostList.tsx (show a PostList for explore and feed page)
+     ` create PostGrid.tsx (shows a grid of posts instagram style for userprofile page)
+   - create necessary pages in src/features/posts/pages: 
+     ` ExplorePage.tsx           (also acts as the tag page)
+     ` FeedPage.tsx              (now put them in the right position in the router)
+     ` PostDetailPage.tsx        
+
+
+11. Start Working on the Comments Feature:
+   - create necessary types in src/features/comments/types.ts
+   - create the api calls in src/features/api/commentsApi.ts 
+   - create necessary hooks (Tanstack) in src/features/comments/hooks
+     ^ useComments.ts (get paginated comments for a post/comment replies) 
+     ^ useCreateComment.ts  (createComments useMutation)
+     ^ useDeleteComment.ts  
+     ^ useLikeComments.ts 
+     ^ useUpdateComments.ts 
+   - create necessary components in src/features/comments/components:
+     `CommentReplies.tsx   (or commentItem, depend on each other)
+     `CommentItem.tsx 
+     `CommentComposer.tsx 
+     `CommentsThread.tsx 
+     `CommentsModal.tsx (the popup modal that appears when comment icon is clicked, uses PostCard might make independent later)
+   - Make necessary updates in PostCard, PostDetailPage  (they probably are already done tbh)
+
+
+12. Start Working on Notification Feature: 
+   - create necessary types in src/features/notifications/types.ts
+   - create the api calls in src/features/notifications/api/notificationsApi.ts 
+   - create necessary hooks (tanstack) in src/features/notifications/hooks/useNotification.ts and useNotificationActions.ts 
+   - create necessary helper functions in src/features/notifications/library/getNotificationText.ts and getNotificationLink.ts to be used in components to display notifications. (every notification type needs its text and link, including report:reviewed)
+   - create necessary components in src/features/notifications/components
+     ` NotificationItem.tsx
+   - create necessary pages in src/features/notifications/pages 
+     ` NotificationPage.tsx 
+   - Add Socket Event listeners(socket.on) for Notifications in src/app/socketProvider. 
+     ` Event listeners listens to newNotification event sent from backend and marks notification>unreadCount and notification>list as stale to refetch. (it only refetches if the some component requiring comments is mounted/active)
+
+
+13. Start working on the messages Feature:
+   - create necessary types in src/features/messages/types.ts 
+   - create the api calls in src/features/messages/api/messagesApi.ts 
+   - create necessary hooks(tanstack) in src/features/messages/hooks/useConversations.ts, useMessages.ts, useTypingIndicator.ts and messageQueryKeys.ts(essentially resuable tanstack query keys, so you don't have to remember them)
+   - create necessary socket handlers in src/features/messages/socket/messageSocketHandlers.ts 
+   - create necessary components in src/features/messages/components
+     `MessageButton.tsx (button for the profile page: gets or creates the conversation with that user and navigates to /messages/:id. useGetOrCreateConversation also puts the new conversation in the conversations cache, otherwise the header and the list stay empty until a refetch)
+     `ConversationListItem.tsx
+     `ConversationsList.tsx 
+     `EmptyThreadState.tsx 
+     `MessageComposer.tsx 
+     `MessageBubble.tsx 
+     `ChatThread.tsx 
+   - create necessary pages in src/features/messages/pages/MessagesPage.tsx (route /messages/:conversationId?  list + thread side by side on wide screens, separate pages on mobile)
+   - Add Socket Event listeners for messages in src/app/socketProvider.tsx (same idea as notifications above):
+     ` newMessage event (sent to the conversation room) is put straight into the thread cache and the conversation preview, using handleNewMessage in messageSocketHandlers.ts. (same shape as the REST response so no refetch needed)
+     ` newMessageNotification event (sent to your personal room) marks conversations list and unread count as stale, using handleNewMessageNotification. It is ignored if that conversation is currently open.
+     ` add useConversationRoom() in socketProvider.tsx (a second context with joinConversation and leaveConversation). ChatThread.tsx joins the room when opened and leaves when closed, because the backend does not auto join anyone to a conversation room.
+   - typing indicator: MessageComposer.tsx emits typing/stopTyping (useEmitTyping) and ChatThread.tsx shows "typing..." in the header (useTypingStatus)  //both live in useTypingIndicator.ts
+   - add delete message (MessageBubble.tsx) and delete conversation (ChatThread.tsx) using useDeleteMessage and useDeleteConversation
+   - the unread messages query key must be the same one useUnreadCounts uses (['messages','unread-count']), otherwise the navbar badge never updates when you read a conversation
+
+
+14. Start Working on the User Profile Feature:     //built before messages, the Message button of the messages feature plugs into it
+   - create necessary types in src/features/users/types.ts (profile response, followers/following list users)
+   - add the api calls in src/features/users/api/usersApi.ts (get profile, followers list, following list, follow/unfollow, user posts)
+   - create necessary hooks (tanstack) in src/features/users/hooks: useProfile, useUserPosts, useToggleFollow (optimistic, isFollowing and the counts come from the server) and the followers/following lists
+   - create necessary components in src/features/users/components:
+     ` FollowListModal.tsx (followers / following popup list)
+   - create necessary pages in src/features/users/pages:
+     ` ProfilePage.tsx (route /u/:username: avatar, bio, counts and the PostGrid from posts)
+       ^ own profile: an "Edit profile" button that goes to /settings/profile
+       ^ other profiles: Follow/Following button, MessageButton (from the messages feature) and a ... menu (only when logged in) with "Report account", which opens ReportModal with type account. It is a small dropdown so the header doesn't get crowded with three buttons.
+   - ExplorePage.tsx and the tag page now use the grid (PostGrid) instead of the feed style list
+
+
+15. Start Working on the Settings Feature:      //pages live in src/features/settings/pages, data layer in src/features/users and src/features/payments
+   - GLOBAL USE: create src/features/users/utils/apiError.ts (apiErrorMessage, same job as getErrorMessage in lib/errors.ts, use one of them everywhere)
+   - GLOBAL USE: create src/lib/theme.ts (getStoredTheme, applyTheme: toggles the .dark class on <html> and saves it in localStorage). Created because the theme has to be applied before the first paint and also on public pages, where there is no backend user.
+     ` call applyTheme(getStoredTheme()) in main.tsx before rendering so there is no flash
+   - write the settings types in src/features/users/types.ts: Role, Permission, MyUser, MyProfileResponse (user + hasPassword + followersCount + followingCount), UpdateProfilePayload, UpdatePasswordPayload, NotificationPreferences
+   - create src/features/users/constants/permissions.ts (PERMISSION_META: human readable label + description + available flag for every permission, and REQUESTABLE_PERMISSIONS). Created so raw keys like comment:media never show in the UI.
+   - create the api calls in src/features/users/api/settingsApi.ts
+     ^ getMyProfile, updateMyProfile (multipart: bio + profilePicture), updatePassword, updateNotificationPreferences (the backend needs both email and push), updatePreferences (theme)
+     ^ submitRoleRequest and submitPermissionRequest. Both are a self-report (POST /reports, type account, your own id) and the reason starts with [ROLE REQUEST: role] or [PERMISSION REQUEST: keys]. This is how the admin queue tells them apart from real reports.
+   - create necessary hooks (tanstack) in src/features/users/hooks/useSettings.ts
+     ^ useMyProfile (['users','me'])
+     ^ useUpdateProfile (invalidates ['users','me'], the response has no body to patch from)
+     ^ useUpdatePassword
+     ^ useUpdatePreferences (patches the cache from the response)
+     ^ useUpdateNotificationPreferences (optimistic)
+     ^ useSubmitRoleRequest, useSubmitPermissionRequest (invalidate ['reports'] so "my reports" refreshes)
+   - Payments (stripe):
+     ` create src/features/payments/api/paymentsApi.ts (createDonationSession, createSubscriptionSession, getMySubscription, cancelSubscription)
+     ` create src/features/payments/hooks/usePayments.ts (useDonate, useSubscribe, useMySubscription, useCancelSubscription)
+     ` add VITE_STRIPE_PRICE_ID to .env (the price id of the monthly subscription)
+   - create necessary pages(tabs) in src/features/settings/pages (routes /settings/profile, security, notifications, appearance, apply, donate, reports)
+     ` ProfileTab.tsx (change profile picture and bio, the bio limit is 200)
+     ` SecurityTab.tsx (change password: current, new, confirm. Google accounts have no password, so they get an info card instead of the form: MyProfileResponse.hasPassword tells which)
+     ` NotificationsTab.tsx (email notifications switch, push is sent along unchanged)
+     ` AppearanceTab.tsx (light/dark: applies instantly, then saves to the backend)
+     ` RolePermissionTab.tsx (two forms: request a role (moderator/admin, greyed out if you already have it, admins see everything greyed out) and request permissions (checkboxes, owned ones are checked and greyed out))
+     ` SupportTab.tsx (donation amounts + monthly subscription, redirects to the stripe checkout url)
+     ` MyReportsTab.tsx (reports and requests you submitted, read only, infinite scroll, uses ReportCard. Created so a user can follow what happened to their reports, role requests and republish requests)
+
+
+16. Start Working on the Admin Panel:      //admin + moderator only, reached from the avatar menu (useAccountMenuLinks)
+   - create the types in src/features/admin/types.ts (AdminUser, AdminUsersResponse)
+   - create the api calls in src/features/admin/api/adminApi.ts (searchUsers, updateUserRole, updateUserPermissions, banUser, unbanUser, sendBulkEmail)
+   - create necessary hooks (tanstack) in src/features/admin/hooks/useAdmin.ts (useAdminUsers(q, enabled), useUpdateUserRole, useUpdateUserPermissions, useBanUser, useUnbanUser, useSendBulkEmail)
+   - create necessary pages in src/features/admin/pages
+     ` AdminReportsPage.tsx (route /admin/reports: filter by type and status, review actions: reviewing / resolve / dismiss with a note, delete for admin. Role and permission requests link to the users tab and republish requests link to AdminBlogReviewPage. Uses ReportCard from the reports feature)
+     ` AdminUsersPage.tsx (route /admin/users, admin only: search users, change role, permissions, ban/unban. You cannot edit yourself. Reads ?q= from the url)
+     ` AdminEmailsPage.tsx (route /admin/emails, admin only: send to all users or search and pick some. The text is escaped and wrapped in <p>, there is a confirm step before sending)
+
+
+17. Start Working on the Blogs Feature:
+   - npm install dompurify
+   - npm install -D @tailwindcss/typography      //then add @plugin "@tailwindcss/typography"; in index.css, it gives us the prose class
+   - npm install @tiptap/react @tiptap/pm @tiptap/starter-kit @tiptap/extension-image     //tiptap v3
+   - GLOBAL USE: create src/lib/sanitizeHtml.ts (sanitizeBlogHtml with DOMPurify: only safe tags, no utility classes, media only from your cloudinary, links open in a new tab). Always run blog html through it before dangerouslySetInnerHTML.
+   - create necessary types in src/features/blogs/types.ts
+   - create the api calls in src/features/blogs/api/blogsApi.ts
+     ^ getBlogs (tag/author/search filters), getMyBlogs (status), getBlogBySlug, getBlogForEdit, getBlogForReview
+     ^ createBlog and updateBlog (multipart, tags are sent with JSON.stringify), uploadBlogMedia
+     ^ archiveBlog, republishBlog, deleteBlog (reason + reportId)
+     ^ requestRepublish (a self-report on your own blog, the reason starts with [REPUBLISH REQUEST])
+   - create necessary hooks (tanstack) in src/features/blogs/hooks/useBlogs.ts (the write hooks invalidate ['blogs'], a status change moves a blog between lists)
+   - create the tiptap media nodes in src/features/blogs/editor/mediaNodes.ts (VideoNode and AudioNode. Created because tiptap has no video/audio built in)
+   - create necessary components in src/features/blogs/components:
+     ~ For the public blog ~
+     ` BlogCard.tsx (cover, tags, title, excerpt, author, date, read time. Also exports formatBlogDate)
+     ~ For the editor ~
+     ` TagInput.tsx (enter or comma adds a tag, lowercase, max 10)
+     ` EditorToolbar.tsx (bold, italic, headings, lists, quote, code block, link, image/video/audio upload, undo/redo)
+     ~ For moderation ~
+     ` RepublishRequestForm.tsx (small form for an author to ask staff to review an archived post)
+     ` BlogModerationPanel.tsx (admin/moderator: archive, republish, delete (admin only). With a reportId it also resolves or rejects the republish request in the same step)
+   - create necessary pages in src/features/blogs/pages:
+     ` BlogListPage.tsx (route /blog: search + ?tag= filter, infinite scroll)
+     ` BlogPostPage.tsx (route /blog/:slug: sanitized content, report the blog, moderation panel)
+     ` AuthorBlogsPage.tsx (route /author, the author studio: Published / Drafts / Archived tabs. Edit, view, archive, republish, delete, request review)
+     ` BlogEditorPage.tsx (routes /author/new and /author/edit/:blogId. The buttons depend on the mode: new, draft, published, archived by the author, archived by staff (note + save and request republish))
+     ` AdminBlogReviewPage.tsx (route /admin/blog/:blogId: read only view of a blog for staff, opened from a republish request in the reports queue with ?report=id. Created because staff can't use the edit route)
+   - these pages use AuthorLayout (step 7), PermissionGuard (step 8) and ReportCard/parseRequest (step 9), the republish request card in the reports queue links to AdminBlogReviewPage
+
+
+18. Start Working on the Landing Pages (the last part of the project):      //shown to visitors inside PublicLayout
+   - create necessary pages in src/features/landing/pages      //file names are my guess, rename them to match yours
+     ` HomePage.tsx (route /: hero with the call to action (sign up / open the app), highlights of the main features, a bit about the developer and a curated preview of a few blog posts that links to the full /blog)
+     ` FeaturesPage.tsx (route /features: the modules of Nexus explained in sections: posts and feed, comments, messages, notifications, blogs, admin and moderation, payments)
+     ` TechStackPage.tsx (route /tech-stack: the frontend, backend and infrastructure technologies and why they were chosen)
+   - replace the LandingPage placeholder in AppRouter with these pages and add the links (Home, Features, Tech Stack, Blog, Login/Sign up) to the PublicLayout top nav

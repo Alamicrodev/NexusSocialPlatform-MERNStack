@@ -1,0 +1,22 @@
+{ //this file is for typescript, it tells typescript on how to compile to JS
+  "files": [],
+  "references": [     
+    { "path": "./tsconfig.app.json" },      //We say: this project is made up of two TypeScript projects, their config is distinct, check them here. 
+    { "path": "./tsconfig.node.json" }      //app runs in the browser, but node has to run here to prepare things.  
+  ],
+  "compilerOptions": { 
+    "paths": {
+      "@/*": ["./src/*"]     //for typescript: anytime i use @/ in a path replace it with ./src/ 
+    }
+  }
+} 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  

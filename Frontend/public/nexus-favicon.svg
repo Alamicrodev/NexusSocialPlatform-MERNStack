@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Nexus</title>
+  <style>
+    .mark { stroke: #111111; }
+    .node { fill: #111111; }
+    @media (prefers-color-scheme: dark) {
+      .mark { stroke: #ffffff; }
+      .node { fill: #ffffff; }
+    }
+  </style>
+  <path class="mark" d="M16 48V16l32 32V16" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" />
+  <circle class="node" cx="16" cy="16" r="4" />
+  <circle class="node" cx="48" cy="48" r="4" />
+</svg>

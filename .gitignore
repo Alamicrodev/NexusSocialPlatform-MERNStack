@@ -1,0 +1,13 @@
+# Environment secrets. Keep .env.example and .env.template files tracked.
+.env
+**/.env
+.env.local
+**/.env.local
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+
+# Logs
+*.log
