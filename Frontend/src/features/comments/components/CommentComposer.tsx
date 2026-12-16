@@ -61,7 +61,7 @@ export function CommentComposer({ postId, replyingTo }: CommentComposerProps) {
   }
 
   return (
-    <div className="border-t bg-card p-3">
+    <div className="w-full min-w-0 border-t bg-card p-3">
       {replyingTo && (
         <div className="mb-2 flex items-center justify-between rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
           Replying to @{replyingTo.comment.author.username}
@@ -80,7 +80,7 @@ export function CommentComposer({ postId, replyingTo }: CommentComposerProps) {
         </div>
       )}
 
-      <div className="flex items-end gap-2">
+      <div className="flex min-w-0 items-end gap-2">
           <Tooltip>
             <TooltipTrigger render={<label className={cn(
                 'p-1.5',
@@ -102,7 +102,7 @@ export function CommentComposer({ postId, replyingTo }: CommentComposerProps) {
             )}
         </Tooltip>
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <MentionInput
             value={text}
             onValueChange={setText}

@@ -1,10 +1,12 @@
-# NEXUS — Full-Stack Social Media Platform
+# NEXUS — Full-Stack Social Media Platform | [Live PERN Demo](https://nexussocialplatform-pernstack.onrender.com)
 
-> **Note:** This project is not currently hosted online. Follow the [Local Setup Guide](#local-setup-guide) below to run it on your machine.
+<img src="./Frontend/public/nexus.gif" alt="Demo" width="700">
+
+> **Note:** The MERN project is not currently hosted online; the live demo above uses the PERN version. Follow the [Local Setup Guide](#local-setup-guide) below to run the MERN project on your machine.
 
 ## About the Project
 
-**NEXUS** is a full-stack social media platform built with the MERN stack and TypeScript. The project covers almost everything one can expect to implement in a modern, production-grade web app. There is another version of the same project built in PERN stack to work with postgreSQL/prisma instead of MongoDB/Mongoose. You can check its PERN version [here]()    
+I wanted to build something that helps people connect, and that would challenge me as an engineer. The result is NEXUS, a full-stack social media platform built with the MERN stack (MongoDB, Express, React, Node.js) and TypeScript. It covers nearly everything you would expect from a modern, production-grade web app. A second version of the same app is also available in the PERN stack. Both versions are modular, reusable, and thoroughly commented, with each part explained in depth. You can explore the live PERN version [here](https://nexussocialplatform-pernstack.onrender.com) and its source [here](https://github.com/Alamicrodev/NexusSocialPlatform-PERNStack).
 
 ---
 
@@ -64,7 +66,7 @@
 Make sure you have the following installed/available before running the project:
 - **Node.js** (v18+ recommended) and **npm**
 - **MongoDB** (local instance or MongoDB Atlas URI)
-- **Redis** (local instance or cloud Redis URL)
+- **Redis** (local instance or cloud Redis URL, optional and only needed for mobile app functionality)
 - Accounts/keys for optional services configured in `Backend/.env` (e.g., Cloudinary, Brevo email, Google OAuth, Stripe)
 
 ### 1. Backend Setup

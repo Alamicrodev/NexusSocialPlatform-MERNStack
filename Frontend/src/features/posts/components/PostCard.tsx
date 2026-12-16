@@ -57,7 +57,7 @@ export function PostCard({ post, variant = 'feed'}: PostCardProps) {
   }
 
   return (
-    <article className={`rounded-md ${variant == "feed" ? 'border' : ''} bg-card text-card-foreground`}>
+    <article className={`w-full min-w-0 overflow-hidden rounded-md ${variant == "feed" ? 'border' : ''} bg-card text-card-foreground`}>
       <header className="flex items-center justify-between p-3">
         <Link to={`/u/${post.author.username}`} className="flex items-center gap-2">
           <div className="relative shrink-0">
@@ -115,7 +115,7 @@ export function PostCard({ post, variant = 'feed'}: PostCardProps) {
       {post.text && <RichText text={post.text} className="whitespace-pre-wrap px-3 pb-3 text-sm" />}
 
 
-      <PostMediaCarousel media={visualMedia} />
+      <PostMediaCarousel media={visualMedia} compact={variant === 'inModal'} />
 
       {audioMedia.map((audio) => (
         <AudioPlayer key={audio.publicId} src={audio.url} />   //audio player for each audio file.

@@ -18,14 +18,16 @@ export function CommentsModal({ post, open, onOpenChange }: CommentsModalProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex h-[88vh] !w-[90vw] !max-w-5xl  flex-col overflow-hidden rounded-md p-0 md:flex-row"
+        className="!h-[90dvh] !w-[96vw] !max-w-5xl !gap-0 flex flex-col overflow-y-auto overflow-x-hidden rounded-md p-0 sm:!w-[90vw] md:!h-[88vh] md:flex-row md:overflow-hidden"
       >
-        <div className="overflow-y-auto border-b md:w-[55%] md:border-b-0 md:border-r">
+        {/* On phones, let the post flow above comments inside the modal's single scroll area. */}
+        <div className="w-full min-w-0 shrink-0 overflow-x-hidden border-b md:h-full md:w-1/2 md:border-b-0 md:border-r">
             <PostCard post={post} variant="inModal" />
         </div>
 
-        <div className="flex overflow-hidden  md:w-[45%]">
-            <CommentsThread postId={post._id} active={open} />
+        {/* Give comments the entire second desktop column; on phones it follows the post. */}
+        <div className="w-full min-w-0 md:h-full md:min-h-0 md:w-1/2 md:flex-1 md:basis-0 md:overflow-hidden">
+            <CommentsThread postId={post._id} active={open} mobileScroll />
         </div>
 
           

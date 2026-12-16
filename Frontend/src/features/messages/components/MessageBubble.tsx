@@ -39,7 +39,14 @@ export function MessageBubble({ message, conversationId, isOwn }: MessageBubbleP
   return (
     <div className={cn("flex group relative", isOwn ? "justify-end" : "justify-start", " gap-1 items-center")}>
        { isOwn && 
-           <Button variant="ghost" size="icon" className="hover:cursor-pointer opacity-0 transition-opacity group-hover:opacity-100" onClick={() => deleteHandler()}> 
+           <Button
+             variant="ghost"
+             size="icon"
+             aria-label="Delete message"
+             title="Delete message"
+             className="hover:cursor-pointer opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100"
+             onClick={deleteHandler}
+           >
              <Trash className="text-muted-foreground transition-colors hover:text-destructive" /> 
           </Button>  
        }

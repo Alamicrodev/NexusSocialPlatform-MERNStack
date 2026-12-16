@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
@@ -31,6 +31,16 @@ function ClickToPlaceMarker({ onSelect }: { onSelect: (lat: number, lng: number)
   return null
 }
 
+// Keep Leaflet's live viewport in sync because MapContainer only reads center/zoom on mount.
+function MapViewport({ center, zoom }: { center: [number, number]; zoom: number }) {
+  const map = useMap()
+
+  useEffect(() => {
+    map.setView(center, zoom)
+  }, [center, map, zoom])
+
+  return null
+}
 interface LocationMapPickerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -52,6 +62,7 @@ export function LocationMapPicker({ open, onOpenChange, onLocationConfirm, initi
   const [mapCenter, setMapCenter] = useState<[number, number]>(
     initial ? [initial.lat, initial.lng] : DEFAULT_CENTER
   )
+  const [mapZoom, setMapZoom] = useState(initial ? 13 : 2)
 
   //getting location from device.
   const useMyLocation = () => {
@@ -59,6 +70,7 @@ export function LocationMapPicker({ open, onOpenChange, onLocationConfirm, initi
       const { latitude, longitude } = position.coords
       setMarker({ lat: latitude, lng: longitude })
       setMapCenter([latitude, longitude])
+      setMapZoom(15)
     })
   }
 
@@ -77,7 +89,8 @@ export function LocationMapPicker({ open, onOpenChange, onLocationConfirm, initi
         </DialogHeader>
 
         <div className="relative h-64 w-full overflow-hidden rounded-sm border">
-          <MapContainer center={mapCenter} zoom={marker ? 13 : 2} className="h-full w-full">
+          <MapContainer center={mapCenter} zoom={mapZoom} className="h-full w-full">
+            <MapViewport center={mapCenter} zoom={mapZoom} />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -89,7 +102,7 @@ export function LocationMapPicker({ open, onOpenChange, onLocationConfirm, initi
           <button
             type="button"
             onClick={useMyLocation}
-            className="absolute right-2 top-2 z-[1000] flex items-center gap-1 rounded-md bg-background/95 px-2 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-muted"
+            className="absolute right-2 top-2 z-[1000] flex cursor-pointer items-center gap-1 rounded-md bg-background/95 px-2 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-muted"
           >
             <Crosshair className="h-3.5 w-3.5" />
             My location
@@ -100,10 +113,10 @@ export function LocationMapPicker({ open, onOpenChange, onLocationConfirm, initi
 
 
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button className="cursor-pointer" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleConfirm} disabled={!marker}>
+          <Button className="cursor-pointer" onClick={handleConfirm} disabled={!marker}>
             Confirm location
           </Button>
         </div>

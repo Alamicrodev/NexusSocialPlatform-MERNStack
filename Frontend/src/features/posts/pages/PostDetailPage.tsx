@@ -20,7 +20,7 @@ export function PostDetailPage() {
   if (isError || !post) return <p className="py-8 text-center text-sm text-muted-foreground">Post not found.</p>
 
   return (
-    <div className="pt-4 bg-card text-card-foreground min-h-[calc(100vh-4rem)] md:flex md:h-[calc(100vh-4rem)]">
+    <div className="pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] bg-card text-card-foreground min-h-[calc(100vh-4rem)] md:pb-0 md:flex md:h-[calc(100vh-4rem)]">
       <div className="overflow-y-auto md:w-[55%] md:border-r">
         <PostCard post={post} variant="inModal" />
       </div>

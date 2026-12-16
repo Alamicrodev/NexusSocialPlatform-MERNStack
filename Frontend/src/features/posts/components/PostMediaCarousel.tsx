@@ -6,7 +6,7 @@ import type { PostMedia } from '../types'
 //a carousel to display media in posts like pictures and videos. 
 //used in PostCard.tsx
 
-export function PostMediaCarousel({ media }: { media: PostMedia[] }) {
+export function PostMediaCarousel({ media, compact = false }: { media: PostMedia[]; compact?: boolean }) {
   const [index, setIndex] = useState(0) //index changes > stateChanges > media changes
 
   if (media.length === 0) return null
@@ -14,7 +14,7 @@ export function PostMediaCarousel({ media }: { media: PostMedia[] }) {
   const goTo = (i: number) => setIndex((i + media.length) % media.length)  //makes sure index is always correct 0-media.length
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-black">
+    <div className={`relative w-full overflow-hidden bg-black ${compact ? 'h-[min(43vh,30rem)]' : 'aspect-square'}`}>
         {/* show video element if video otherwise show img  */}
         {media[index].type === 'video' ? (
         <video src={media[index].url} controls className="h-full w-full object-contain" />
