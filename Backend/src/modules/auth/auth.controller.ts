@@ -5,7 +5,7 @@ import asyncWrapper from "../../utils/asyncWrapper"
 import ApiResponse from "../../utils/apiResponse"
 import User from "../../models/User.model"
 import { generateAccessToken, generateRefreshToken } from "../../utils/generateTokens"
-import redisClient from "../../config/redis"
+import { getRedisClient } from "../../config/redis"
 import crypto from "crypto"
 import {
   signupService,
@@ -20,6 +20,13 @@ import {
 import ApiError from "../../utils/apiError"
 import { IUser } from "../../types/models.types"
 import { UserInfo } from "os"
+const requireRedisClient = () => {
+  const client = getRedisClient()
+  if (!client) {
+    throw new ApiError(503, "Redis is unavailable; this code exchange requires REDIS_URL to be configured.")
+  }
+  return client
+}
 
 const isProduction = process.env.NODE_ENV === "production"
 
@@ -317,6 +324,8 @@ export const googleAuthCallback = (req: Request, res: Response, next: NextFuncti
           )
         }
 
+        const redisClient = requireRedisClient()
+
         // generate tokens
         const accessToken = generateAccessToken(user)            //from utils/generateTokens.ts
         const refreshToken = generateRefreshToken(user)          //from utils/generateTokens.ts
@@ -398,6 +407,8 @@ export const googleMobileCallback = (
           )
         }
 
+        const redisClient = requireRedisClient()
+
         // generate tokens
         const accessToken = generateAccessToken(user)            //from utils/generateTokens.ts
         const refreshToken = generateRefreshToken(user)          //from utils/generateTokens.ts
@@ -450,6 +461,7 @@ export const exchangeCode = asyncWrapper(async (req: Request, res: Response): Pr
   }
 
   // get token from Redis
+  const redisClient = requireRedisClient()
   const data = await redisClient.get(`oauth:${code}`) || await redisClient.get(`verify:${code}`) 
 
   if (!data) {
@@ -463,4 +475,4 @@ export const exchangeCode = asyncWrapper(async (req: Request, res: Response): Pr
   const payload = JSON.parse(data) //because we got data in string form.
 
   res.status(200).json(new ApiResponse(200, "Token exchanged",  payload))
-})   
+})

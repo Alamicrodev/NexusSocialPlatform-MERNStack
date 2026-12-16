@@ -7,7 +7,7 @@ import app from "./app"
 
 //db connect (remove if not needed)
 import connectDB  from "./config/connectDB" 
-// import redisClient from "./config/redis"       //tbh we don't really need redis in this project
+import { connectRedis } from "./config/redis"
 
 //cloudinary connect (remove if not needed)
 import { connectCloudinary } from "./config/cloudinary"
@@ -30,8 +30,9 @@ const start = async (): Promise<void> => {
     await connectDB(DB_URL)
     console.log("MongoDB connected")
 
-    // await redisClient.connect()
-    // console.log("Redis connected")    //tbh rn we don't need redis in this project
+    void connectRedis().catch((err) => {
+      console.warn("Redis unavailable; Redis-dependent features will not work until it reconnects:", err)
+    })
 
     connectCloudinary()   //not awaited coz no real connection happening, it only saves credentials
     console.log("Cloudinary connected")
