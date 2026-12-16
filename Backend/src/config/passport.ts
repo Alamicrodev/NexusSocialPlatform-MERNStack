@@ -16,7 +16,8 @@ passport.use(
     {
       clientID: process.env.GOOGLE_CLIENT_ID as string,             //For TS, any envvar is of 'string | undefined' type  
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,     //we say assume that it is string, otherwise code below will throw errors(can't work with undefined type)
-      callbackURL: `${process.env.SERVER_URL}/api/v1/auth/google/callback`,  //Google then sends the user data back to this callback URL once a resp is recieved
+      // URL resolves the callback path cleanly if SERVER_URL ends with a slash.
+      callbackURL: new URL("/api/v1/auth/google/callback", process.env.SERVER_URL || "http://localhost:5000").toString(),  //Google then sends the user data back to this callback URL once a resp is recieved
       // This URL must be registered in your Google Cloud Console. Google will only redirect to approved callback URLs.
     }, 
     

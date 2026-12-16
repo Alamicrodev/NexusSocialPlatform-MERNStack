@@ -116,11 +116,12 @@ export function LandingPage() {
             </Button>
           </div>
 
-          <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0">
+          {/* Stack cards on phones; add columns as the screen gets wider. */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 md:gap-6">
             {FEATURE_SECTIONS.map(({ icon: Icon, title, description, cta }) => (
               <article
                 key={title}
-                className="flex min-w-[46%] shrink-0 snap-start flex-col justify-between space-y-5 rounded-xl border bg-card p-5 sm:min-w-[44%] md:min-w-0 md:p-6"
+                className="flex min-w-0 flex-col justify-between space-y-5 rounded-xl border bg-card p-5 md:p-6"
               >
                 <div className="space-y-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-foreground">

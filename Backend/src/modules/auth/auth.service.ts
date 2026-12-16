@@ -5,6 +5,7 @@ import User from "../../models/User.model"
 import ApiError from "../../utils/apiError"
 import { generateAccessToken, generateRefreshToken } from "../../utils/generateTokens"
 import sendEmail from "../../utils/sendEmail"
+import { buildBackendUrl, buildFrontendUrl } from "../../utils/appUrls"
 import { SignupInput, LoginInput } from "./auth.validation"
 import { ZodEmail } from "zod"
 import { IUser } from "../../types/models.types"
@@ -66,6 +67,8 @@ export const signupService = async (data: SignupInput): Promise<SignupResult> =>
   // generate email verification token
   const emailVerificationToken = crypto.randomBytes(32).toString("hex") 
   const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+  // Build the API link with URLSearchParams so a trailing slash cannot create `//api`.
+  const verificationUrl = buildBackendUrl("/api/v1/auth/verify-email", { token: emailVerificationToken })
 
   // create user
   const user = await User.create({
@@ -77,7 +80,6 @@ export const signupService = async (data: SignupInput): Promise<SignupResult> =>
   })
 
   // send verification email
-  const verificationUrl = `${process.env.SERVER_URL}/api/v1/auth/verify-email?token=${emailVerificationToken}`
   await sendEmail({
     to: email,
     subject: "Verify your Nexus account",
@@ -120,12 +122,13 @@ export const resendVerificationEmailService = async (email: string): Promise<Mes
   // generate new token
   const emailVerificationToken = crypto.randomBytes(32).toString("hex")
   const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+  // Use the same canonical URL builder as signup when sending a replacement link.
+  const verificationUrl = buildBackendUrl("/api/v1/auth/verify-email", { token: emailVerificationToken })
 
   user.emailVerificationToken = emailVerificationToken
   user.emailVerificationExpires = emailVerificationExpires
   await user.save()
 
-  const verificationUrl = `${process.env.SERVER_URL}/api/v1/auth/verify-email?token=${emailVerificationToken}`
   await sendEmail({
     to: email,
     subject: "Verify your Nexus account",
@@ -371,7 +374,8 @@ export const forgotPasswordService = async (email: string): Promise<MessageResul
   user.passwordResetExpires = new Date(Date.now() + 1 * 60 * 60 * 1000) // 1 hour
   await user.save()
 
-  const resetUrl = `${process.env.CLIENT_URL}/reset-password?token=${resetToken}`
+  // Build the frontend URL safely so CLIENT_URL trailing slashes cannot break the route.
+  const resetUrl = buildFrontendUrl("/reset-password", { token: resetToken })
   await sendEmail({
     to: email,
     subject: "Reset your Nexus password",

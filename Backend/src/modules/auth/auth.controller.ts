@@ -20,6 +20,7 @@ import {
 import ApiError from "../../utils/apiError"
 import { IUser } from "../../types/models.types"
 import { UserInfo } from "os"
+import { buildFrontendUrl } from "../../utils/appUrls"
 const requireRedisClient = () => {
   const client = getRedisClient()
   if (!client) {
@@ -69,7 +70,7 @@ export const verifyEmail = asyncWrapper(async (req: Request, res: Response): Pro
    
   // no token in URL
   if (!token) {
-    return res.redirect(`${process.env.CLIENT_URL}/verify-email/failed?error=invalid_token`)  //frontend link
+    return res.redirect(buildFrontendUrl("/verify-email/failed", { error: "invalid_token" }))  //frontend link
   }
 
   try {
@@ -96,7 +97,7 @@ export const verifyEmail = asyncWrapper(async (req: Request, res: Response): Pro
     // return res.redirect(
     // `${process.env.CLIENT_URL}/verify-email/success?code=${oauthCode}`) //frontend link
 
-    return res.redirect(`${process.env.CLIENT_URL}/?verified=true`)   
+    return res.redirect(buildFrontendUrl("/", { verified: "true" }))
     // the home page simply calls /refresh-token to get new access token and authenticates the user. 
     // with verified=true message to show that email verification successful. 
 
@@ -107,12 +108,12 @@ export const verifyEmail = asyncWrapper(async (req: Request, res: Response): Pro
     // instead of throwing, redirect with error
     if (err instanceof ApiError) {
       return res.redirect(
-        `${process.env.CLIENT_URL}/verify-email/failed?error=invalid_token`
+        buildFrontendUrl("/verify-email/failed", { error: "invalid_token" })
       )
     }
 
     return res.redirect(
-      `${process.env.CLIENT_URL}/verify-email/failed?error=server_error`
+      buildFrontendUrl("/verify-email/failed", { error: "server_error" })
     )
   }
   })
@@ -304,7 +305,7 @@ export const googleAuthCallback = (req: Request, res: Response, next: NextFuncti
         // unexpected server error
         if (err) {
           return res.redirect(
-            `${process.env.CLIENT_URL}/login?error=server_error`   //redirect to frontend login page with error
+            buildFrontendUrl("/login", { error: "server_error" })   //redirect to frontend login page with error
           )
         }
 
@@ -312,7 +313,7 @@ export const googleAuthCallback = (req: Request, res: Response, next: NextFuncti
         if (!user) {
           const reason = info?.message || "oauth_failed"
           return res.redirect(
-            `${process.env.CLIENT_URL}/login?error=${reason}`      //redirect to frontend login page with error 
+            buildFrontendUrl("/login", { error: reason }) //redirect to frontend login page with error
           )
         }
 
@@ -320,7 +321,7 @@ export const googleAuthCallback = (req: Request, res: Response, next: NextFuncti
         const dbUser = await User.findById(user._id)
         if (!dbUser) {       //if user does not exist
           return res.redirect(
-            `${process.env.CLIENT_URL}/login?error=user_not_found`     //redirect to frontend login with error 
+            buildFrontendUrl("/login", { error: "user_not_found" }) //redirect to frontend login with error
           )
         }
 
@@ -359,12 +360,12 @@ export const googleAuthCallback = (req: Request, res: Response, next: NextFuncti
         //   // once recieved it logs in and navigates to the home page :) 
 
          
-        return res.redirect(`${process.env.CLIENT_URL}/`)  // just go home
+        return res.redirect(buildFrontendUrl("/"))  // just go home
         // home will simply be able to user refresh token to get a new access token and auth user :)
 
       } catch (error) {
         return res.redirect(
-          `${process.env.CLIENT_URL}/login?error=server_error`      //navigates to the fronend login page with error
+          buildFrontendUrl("/login", { error: "server_error" })      //navigates to the fronend login page with error
         )
       }
     }

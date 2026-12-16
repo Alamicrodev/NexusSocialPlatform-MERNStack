@@ -38,7 +38,7 @@ export const generateOpenAPIDocument = () => {
     },
     servers: [
       {
-        url: process.env.SERVER_URL || "http://localhost:5000",
+        url: new URL(process.env.SERVER_URL || "http://localhost:5000").origin,
         description: "Development server",
       },
     ],

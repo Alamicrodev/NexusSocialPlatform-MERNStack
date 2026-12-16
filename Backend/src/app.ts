@@ -128,6 +128,14 @@ app.use("/api/v1/docs", swaggerUi.serve, swaggerUi.setup(generateOpenAPIDocument
 app.get("/api/v1/docs.json", (req, res) => res.json(generateOpenAPIDocument()));    
 
 
+// Older verification emails may contain a duplicate slash after SERVER_URL.
+// Normalize only API paths so those links still reach their intended route.
+app.use((req, _res, next: NextFunction) => {
+  // Rewrite `//api/...` as `/api/...` without changing the query string or token.
+  req.url = req.url.replace(/^\/{2,}(api\/)/, "/$1")
+  // Continue through Express so the normalized request can match its API route.
+  next()
+})
 // api routes
 app.use("/api/v1/auth", authRoutes)
 app.use("/api/v1/users", userRoutes)
