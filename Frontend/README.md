@@ -50,6 +50,26 @@ This is the frontend client for **NEXUS**, a full-stack social media platform bu
    npm run dev
    ```
 
+## Run separately or let the backend serve the frontend
+
+For development, run the Vite frontend and backend in separate terminals. The example `.env` points the API and Socket.IO client at the local backend.
+
+For a deployment where Express also serves the website, build the frontend and then start the backend:
+
+```bash
+cd Frontend
+npm install
+npm run build
+cd ../Backend
+npm install
+npm run build
+npm start
+```
+
+The backend serves `Frontend/dist` if that folder exists. Before building for this same-origin setup, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend/.env`. Vite bakes these values into the production files, so set them before `npm run build`.
+
+The frontend can still be deployed on its own host. In that case, set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend's public URL before building, and configure the backend's `CLIENT_URL` for the frontend origin. See the [backend README](../Backend/README.MD) for deployment commands.
+
 ---
 
 ## Expanding the ESLint configuration (Production)

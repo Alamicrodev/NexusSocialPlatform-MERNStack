@@ -15,7 +15,7 @@ This is the backend API and WebSocket server for **NEXUS**, a full-stack social 
 - **Database Modeling (MongoDB / Mongoose):** One-to-many relationships (likes/comments on posts) and many-to-many relationships (followers/following).
 - **Real-Time Communication:** Live chat and real-time notifications via **Socket.IO**.
 - **Media & Uploads:** File and media uploads handled with **Multer** and **Cloudinary**.
-- **Email & Scheduled Jobs:** Transactional email notifications and bulk emails via **Nodemailer**, plus scheduled tasks with `node-cron`.
+- **Email & Scheduled Jobs:** Transactional and bulk email via Brevo's HTTPS API. Nodemailer SMTP can be used on hosts that allow outbound SMTP; Render blocks SMTP ports 25, 465, and 587. Scheduled tasks use `node-cron`.
 - **Referral System:** Tracks referrals and awards `comment:media` automatically once a user reaches 5 verified referrals.
 - **API Documentation:** Interactive OpenAPI/Swagger docs (`swagger-ui-express` + `zod-to-openapi`).
 
@@ -28,7 +28,7 @@ This is the backend API and WebSocket server for **NEXUS**, a full-stack social 
 - **Real-Time:** Socket.IO
 - **Authentication & Security:** `jsonwebtoken`, `bcryptjs`, `cookie-parser`, Passport (`passport-google-oauth20`), Helmet, `express-rate-limit`, `sanitize-html`, CORS
 - **Validation & Docs:** Zod, `@asteasolutions/zod-to-openapi`, `swagger-ui-express`
-- **Media, Email & Jobs:** Cloudinary, Multer, Nodemailer, `node-cron`, Stripe
+- **Media, Email & Jobs:** Cloudinary, Multer, Brevo (HTTPS API), Nodemailer (SMTP option), `node-cron`, Stripe
 
 ---
 
@@ -48,7 +48,7 @@ This is the backend API and WebSocket server for **NEXUS**, a full-stack social 
    ```bash
    npm install
    ```
-3. Copy `.env.template` to `.env` and fill in your environment variables (MongoDB URI, Redis URL, JWT secrets, Cloudinary, SMTP, Google OAuth, etc.):
+3. Copy `.env.template` to `.env` and fill in your environment variables (MongoDB URI, optional Redis URL, JWT secrets, Cloudinary, Google OAuth, etc.). For email, set `BREVO_API_KEY` and `EMAIL_FROM` to a sender verified in Brevo. The commented SMTP variables are for a host that allows SMTP connections:
    ```bash
    cp .env.template .env
    ```
@@ -57,3 +57,21 @@ This is the backend API and WebSocket server for **NEXUS**, a full-stack social 
    ```bash
    npm run dev
    ```
+
+## Serve the frontend from this backend
+
+The Express app serves the React frontend when `../Frontend/dist` exists. From the repository root, build the frontend first, then build and start the backend:
+
+```bash
+cd Frontend
+npm install
+npm run build
+cd ../Backend
+npm install
+npm run build
+npm start
+```
+
+Before building for a same-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend/.env`; Vite embeds these values at build time. Set `SERVER_URL` and `CLIENT_URL` in the backend environment to the public backend URL. On Render, the repository-root build command is `cd Frontend && npm ci && npm run build && cd ../Backend && npm ci && npm run build`, and the start command is `cd Backend && npm start`.
+
+If the frontend is hosted separately, point `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend URL before building, and set `CLIENT_URL` to the frontend origin.

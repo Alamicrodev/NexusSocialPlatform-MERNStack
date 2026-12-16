@@ -33,7 +33,7 @@
 
 ### Administration, Emails & API Docs
 - **Admin & Moderation Panel:** Dedicated interface for moderating content, managing users, roles, and permissions.
-- **Email System:** Transactional email notifications and **bulk email** support via Nodemailer, plus scheduled tasks with `node-cron`.
+- **Email System:** Transactional and bulk email support via Brevo's HTTPS API on hosts such as Render that block SMTP ports. Nodemailer SMTP remains available for hosting providers that permit outbound SMTP connections. Scheduled email jobs use `node-cron`.
 - **API Documentation:** Interactive OpenAPI/Swagger documentation (`swagger-ui-express` + `zod-to-openapi`).
 
 ---
@@ -46,7 +46,7 @@
 - **Real-Time:** Socket.IO
 - **Authentication & Security:** JWT (`jsonwebtoken`), `bcryptjs`, `cookie-parser`, Passport (`passport-google-oauth20`), Helmet, `express-rate-limit`, `sanitize-html`, CORS
 - **Validation & Docs:** Zod, `@asteasolutions/zod-to-openapi`, `swagger-ui-express`
-- **Media, Email & Jobs:** Cloudinary, Multer, Nodemailer, `node-cron`, Stripe
+- **Media, Email & Jobs:** Cloudinary, Multer, Brevo (HTTPS API), Nodemailer (SMTP option), `node-cron`, Stripe
 
 ### Frontend
 - **Framework & Build Tool:** React 19, TypeScript, Vite
@@ -65,7 +65,7 @@ Make sure you have the following installed/available before running the project:
 - **Node.js** (v18+ recommended) and **npm**
 - **MongoDB** (local instance or MongoDB Atlas URI)
 - **Redis** (local instance or cloud Redis URL)
-- Accounts/keys for optional/external services configured in `.env` (e.g., Cloudinary, SMTP/Nodemailer, Google OAuth, Stripe)
+- Accounts/keys for optional services configured in `Backend/.env` (e.g., Cloudinary, Brevo email, Google OAuth, Stripe)
 
 ### 1. Backend Setup
 
@@ -82,7 +82,7 @@ Make sure you have the following installed/available before running the project:
    cp .env.template .env
    ```
    *(On Windows PowerShell: `Copy-Item .env.template .env`)*
-4. Open `Backend/.env` and fill in your MongoDB URI, Redis URL, JWT secrets, Cloudinary credentials, SMTP settings, etc.
+4. Open `Backend/.env` and fill in your MongoDB URI, Redis URL (optional), JWT secrets, Cloudinary credentials, and other service settings. To send email, configure `BREVO_API_KEY` and a verified `EMAIL_FROM` sender. The commented SMTP variables are an alternative only when your hosting provider allows outbound SMTP.
 5. Start the backend development server:
    ```bash
    npm run dev
@@ -103,7 +103,7 @@ Make sure you have the following installed/available before running the project:
    cp .env.example .env
    ```
    *(On Windows PowerShell: `Copy-Item .env.example .env`)*
-4. Open `Frontend/.env` and configure the API/Socket URLs to point to your local backend.
+4. For local development, keep the example API and Socket.IO URLs pointing to `http://localhost:5000`.
 5. Start the frontend development server:
    ```bash
    npm run dev
@@ -111,3 +111,21 @@ Make sure you have the following installed/available before running the project:
 
 ### 3. Open the App
 Once both servers are running, open the local URL printed by Vite (typically `http://localhost:5173`) in your browser.
+
+### Production: let the backend serve the frontend
+
+The backend automatically serves the frontend when it finds a production build at `Frontend/dist`. Build that folder before starting the backend:
+
+```bash
+cd Frontend
+npm install
+npm run build
+cd ../Backend
+npm install
+npm run build
+npm start
+```
+
+For this single-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend/.env` before running the frontend build. Vite embeds these values into the built files. Set backend `SERVER_URL` and `CLIENT_URL` to the deployed backend URL. On Render, from the repository root, use build command `cd Frontend && npm ci && npm run build && cd ../Backend && npm ci && npm run build` and start command `cd Backend && npm start`.
+
+You can also host the frontend separately. In that setup, build and deploy `Frontend/dist` to your frontend host, set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend's public URL before building, and set the backend's `CLIENT_URL` to the frontend origin.
