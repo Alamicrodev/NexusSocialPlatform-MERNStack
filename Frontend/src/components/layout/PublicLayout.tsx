@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Menu, Settings, LogOut, PenLine } from 'lucide-react'
+import { Menu, Settings, LogOut, PenLine, ChevronDown } from 'lucide-react'
 import { useAppSelector } from '@/app/hooks'
 import { useLogout } from '@/features/auth/hooks/useAuth'
 import { Button } from '@/components/ui/button'
@@ -56,12 +56,13 @@ function AuthSlot() {
         Go to feed
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger>
+        <div className="flex items-center">
           <Avatar className="h-8 w-8 hover:cursor-pointer">
             <AvatarImage src={profile?.user.profilePicture ?? ""} alt={user.username} />
             <AvatarFallback>{user.username[0]?.toUpperCase()}</AvatarFallback>
           </Avatar>
-        </DropdownMenuTrigger>
+          <DropdownMenuTrigger aria-label="Account menu" className="p-1"><ChevronDown size={16} /></DropdownMenuTrigger>
+        </div>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem render={<Link to={`/u/${user.username}`}  className="hover:cursor-pointer" />}>
             {user.username}'s profile

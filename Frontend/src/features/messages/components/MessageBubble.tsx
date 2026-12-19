@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { Message } from "../types";
 import { useDeleteMessage } from "../hooks/useMessages";
+import { ChatAudioPlayer } from "./ChatAudioPlayer";
 
 interface MessageBubbleProps {
   message: Message;
@@ -53,7 +54,7 @@ export function MessageBubble({ message, conversationId, isOwn }: MessageBubbleP
 
       <div
         className={cn(
-          "max-w-[75%] rounded-2xl px-3 py-2 text-sm",
+          "rounded-2xl px-3 py-2 text-sm", message.media?.type === "audio" ? "w-80 max-w-[85%] min-w-0" : "max-w-[75%]",
           isOwn ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
         )}
       >
@@ -75,7 +76,7 @@ export function MessageBubble({ message, conversationId, isOwn }: MessageBubbleP
               />
             )}
             {message.media.type === "audio" && (
-              <audio src={message.media.url} controls className="w-full" />
+              <ChatAudioPlayer src={message.media.url} />
             )}
             {message.media.type === "document" && (
               <button

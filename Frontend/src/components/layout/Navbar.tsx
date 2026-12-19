@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom'
-import { Home, Compass, Bell, MessageCircle, PenLine, Shield, Settings, LogOut } from 'lucide-react'
+import { Home, Compass, Bell, MessageCircle, PenLine, Shield, Settings, LogOut, ChevronDown } from 'lucide-react'
 import { useAppSelector } from '@/app/hooks'
 import { useLogout } from '@/features/auth/hooks/useAuth'
 import { useUnreadCounts } from '@/hooks/useUnreadCounts'
@@ -123,20 +123,21 @@ function ProfileSlot({ variant }: { variant: 'sidebar' | 'bottomBar' }) {
 
   const trigger =
     variant === 'sidebar' ? (
-      <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md border-t px-3 py-3 text-left hover:bg-muted hover:cursor-pointer">
+      <div className="flex w-full items-center gap-3 rounded-md border-t px-3 py-3">
         <Avatar className="h-7 w-7">
           <AvatarImage src={profile?.user.profilePicture ?? "" } alt={user.username} />
           <AvatarFallback>{profile?.user.username[0]?.toUpperCase()}</AvatarFallback>
         </Avatar>
-        <span className="text-sm font-medium">{profile?.user.username ?? " "}</span>
-      </DropdownMenuTrigger>
+        <DropdownMenuTrigger className="flex flex-1 items-center justify-between text-left text-sm font-medium hover:cursor-pointer" aria-label="Account menu">{profile?.user.username ?? "Account"}<ChevronDown size={16} /></DropdownMenuTrigger>
+      </div>
     ) : (
-      <DropdownMenuTrigger className="p-2">
+      <div className="flex items-center">
         <Avatar className="h-6 w-6">
           <AvatarImage src={profile?.user.profilePicture ?? ""} alt={user.username} />
           <AvatarFallback className="text-[10px]">{profile?.user.username[0]?.toUpperCase()}</AvatarFallback>
         </Avatar>
-      </DropdownMenuTrigger>
+        <DropdownMenuTrigger className="p-1" aria-label="Account menu"><ChevronDown size={14} /></DropdownMenuTrigger>
+      </div>
     )
 
   return (

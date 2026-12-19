@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Image as ImageIcon, Play, Music, FileText, MessageCircle, Heart } from 'lucide-react'
+import { Image as ImageIcon, Play, Music, FileText, MessageCircle, Heart, ArrowUpRight } from 'lucide-react'
 import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query'
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver'
 import type { PostsFeedResponse } from '../types'
@@ -10,7 +10,8 @@ function PostThumbnail({ post }: { post: PostsFeedResponse['posts'][number] }) {
   const firstMedia = post.media[0]
 
   return (
-    <Link to={`/post/${post._id}`} className="group relative aspect-square overflow-hidden bg-muted">
+    <div className="group relative aspect-square overflow-hidden bg-muted">
+    <Link to={`/post/${post._id}`} className="block h-full w-full" aria-label="Open post">
       {firstMedia?.type === 'image' && <img src={firstMedia.url} alt="" className="h-full w-full object-cover" />}
       {firstMedia?.type === 'video' && (
         <>
@@ -37,7 +38,7 @@ function PostThumbnail({ post }: { post: PostsFeedResponse['posts'][number] }) {
         </div>
       )}
 
-      <div className="absolute inset-0 flex items-center justify-center gap-4 bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-4 bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
         <span className="flex items-center gap-1 text-sm font-medium">
           <Heart className="h-4 w-4 fill-white" /> {post.likesCount}
         </span>
@@ -46,6 +47,8 @@ function PostThumbnail({ post }: { post: PostsFeedResponse['posts'][number] }) {
         </span>
       </div>
     </Link>
+    {firstMedia?.type === 'image' && <Link to={`/post/${post._id}`} aria-label="Open post" title="Open post" className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"><ArrowUpRight size={16} /></Link>}
+    </div>
   )
 }
 

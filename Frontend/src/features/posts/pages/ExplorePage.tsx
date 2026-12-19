@@ -37,7 +37,7 @@ export function ExplorePage() {
           <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md">
             {userSuggestions.map((user) => (
               <Link
-                key={user.id}
+                key={user._id}
                 to={`/u/${user.username}`}
                 onClick={() => setUserSearch('')}
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted"

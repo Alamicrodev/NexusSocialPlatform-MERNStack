@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { useSendMessage } from "../hooks/useMessages";
 import { LocationPicker } from "@/features/posts/components/LocationPicker";
 import type { MessageLocation } from "../types";
 import { useEmitTyping } from "../hooks/useTypingIndicator";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 
 interface MessageComposerProps {
@@ -20,22 +21,28 @@ export function MessageComposer({ conversationId }: MessageComposerProps) {
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState<string | null>(null);
   const [location, setLocation] = useState<MessageLocation | null>(null);
+  const [recording, setRecording] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { mutate: sendMessage, isPending } = useSendMessage(conversationId);
 
+  // Release the local preview URL when the attachment changes or the composer unmounts.
+  useEffect(() => () => { if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl); }, [mediaPreviewUrl]);
+
+  const attachFile = (file: File) => {
+    setMediaFile(file);
+    setMediaPreviewUrl(URL.createObjectURL(file));
+  };
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl);
-    setMediaFile(file);
-    setMediaPreviewUrl(URL.createObjectURL(file));
+    attachFile(file);
     e.target.value = "";
   };
 
   const clearMedia = () => {
-    if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl);
     setMediaFile(null);
     setMediaPreviewUrl(null);
   };
@@ -46,7 +53,7 @@ export function MessageComposer({ conversationId }: MessageComposerProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = content.trim();
-    if ((!trimmed && !mediaFile && !location) || isPending) return;
+    if ((!trimmed && !mediaFile && !location) || isPending || recording) return;
 
     sendMessage(
       {
@@ -64,7 +71,7 @@ export function MessageComposer({ conversationId }: MessageComposerProps) {
     );
   };
 
-  const canSend = (content.trim() || mediaFile || location) && !isPending;
+  const canSend = (content.trim() || mediaFile || location) && !isPending && !recording;
 
   return (
     <div className="border-t">
@@ -78,6 +85,8 @@ export function MessageComposer({ conversationId }: MessageComposerProps) {
                   alt=""
                   className="h-14 w-14 rounded-md object-cover"
                 />
+              ) : mediaFile?.type.startsWith("audio/") ? (
+                <audio src={mediaPreviewUrl} controls className="w-64 max-w-[75vw]" />
               ) : (
                 <div className="flex h-14 w-14 items-center justify-center rounded-md border px-1 text-center text-[10px] leading-tight">
                   {mediaFile?.name}
@@ -115,12 +124,15 @@ export function MessageComposer({ conversationId }: MessageComposerProps) {
           size="icon"
           className="hover:cursor-pointer"
           onClick={() => fileInputRef.current?.click()}
+          disabled={recording || isPending}
           aria-label="Attach media"
         >
           <Paperclip className="h-4 w-4" />
         </Button>
         
         {!location && <LocationPicker variant="message" location={location} onLocationChange={setLocation} />}
+
+        <VoiceRecorder disabled={!!mediaFile || isPending} onRecorded={attachFile} onRecordingChange={setRecording} />
 
         <Input
           value={content}

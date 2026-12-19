@@ -22,13 +22,25 @@ const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFil
     // audio
     "audio/mpeg",
     "audio/wav",
+    "audio/aac",
+    "audio/x-aac",
+    "audio/mp4",
+    "audio/x-m4a",
+    "audio/webm",
+    "audio/ogg",
+    "audio/opus",
+    "audio/mp3",
+    "audio/x-wav",
+    "audio/wave",
+    "audio/vnd.wave",
+    "audio/3gpp",
     // documents
     "application/pdf",
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ]
 
-  if (allowedMimeTypes.includes(file.mimetype)) {
+  if (allowedMimeTypes.includes(file.mimetype.split(";")[0].trim().toLowerCase())) {
     cb(null, true)  //callback function cb(errorcode, whether the filteration was passed)
   } else {
     // filteration failed, so we pass in the error and false in callback: cb(errorcode, whether the filteration was passed)

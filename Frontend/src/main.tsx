@@ -11,6 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { SocketProvider } from './app/SocketProvider'
 import { applyTheme, getStoredTheme } from './lib/theme'
 import App from './App'
+import { ImageViewerProvider } from '@/components/shared/ImageViewerProvider'
 import './index.css'
 
 applyTheme(getStoredTheme())
@@ -23,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
           <BrowserRouter>      
             <AuthInitializer>  {/*Shows spinning wheel if a request to get access token is being sent/has not been sent otherwise it shows children (login/signup/feed or whatever) */}
               <SocketProvider>              {/* Provides socket.io context throughout the App  */}
-                  <App />     
+                  <ImageViewerProvider><App /></ImageViewerProvider>
               </SocketProvider>
             </AuthInitializer>
           </BrowserRouter>
