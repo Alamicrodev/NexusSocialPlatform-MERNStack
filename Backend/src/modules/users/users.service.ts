@@ -1,3 +1,5 @@
+import bcrypt from "bcryptjs"
+import { findRecentRefreshSuccessor, updateSessionTokens } from "../../utils/sessionTokens"
 import User from "../../models/User.model"
 import Follow from "../../models/Follow.model"
 import ApiError from "../../utils/apiError"
@@ -113,12 +115,14 @@ export const updatePasswordService = async (
     throw new ApiError(401, "Current password is incorrect")
   }
 
-  // update password — pre save hook hashes it automatically
-  user.password = data.newPassword
-
-  // keep current session, logout all other devices
-  user.refreshTokens = currentRefreshToken? user.refreshTokens.filter(t => t === currentRefreshToken) : []   //only keep current refresh token 
-  await user.save()
+  // Query updates bypass the save hook, so hash the password explicitly.
+  const hashedPassword = await bcrypt.hash(data.newPassword, 10)
+  await updateSessionTokens(userId, (tokens) => {
+    const current = tokens.includes(currentRefreshToken)
+      ? currentRefreshToken
+      : currentRefreshToken && findRecentRefreshSuccessor(tokens, currentRefreshToken, userId)
+    return current ? [current] : []
+  }, { password: user.password, newPasswordHash: hashedPassword })
 
   return { message: "Password updated successfully. Note: You will be logged out of all other devices." }
 }

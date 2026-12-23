@@ -4,6 +4,7 @@ import { IUserAuth } from "../../types/express"
 import User from "../../models/User.model"
 import ApiError from "../../utils/apiError"
 import { generateAccessToken, generateRefreshToken } from "../../utils/generateTokens"
+import { findRecentRefreshSuccessor, updateSessionTokens } from "../../utils/sessionTokens"
 import sendEmail from "../../utils/sendEmail"
 import { buildBackendUrl, buildFrontendUrl } from "../../utils/appUrls"
 import { SignupInput, LoginInput } from "./auth.validation"
@@ -289,47 +290,28 @@ export const refreshTokenService = async (token: string): Promise<TokenResult> =
     throw new ApiError(401, "Invalid or expired refresh token")
   }
 
-  //old code had some problems 
-  // find user and check if token exists in their array
-  // const user = await User.findById(decoded._id)
-  // if (!user || !user.refreshTokens.includes(token)) {
-  //   throw new ApiError(401, "Invalid refresh token")
-  // }
-  // rotate refresh token aka remove it from user
-  // user.refreshTokens = user.refreshTokens.filter(t => t !== token)
+  if (typeof decoded !== "object" || typeof decoded._id !== "string") {
+    throw new ApiError(401, "Invalid refresh token")
+  }
 
-  
-  //replace with new refresh token with expiry extended 30d 
-  // user.refreshTokens.push(newRefreshToken)
-  // await user.save()
-
-
-  
-  const newRefreshToken = generateRefreshToken({ _id: decoded._id })
-
-  // Atomic: pull the old token and push the new one in one operation,
-  // conditioned on the old token still being present — no read-then-write race window
-  const user = await User.findOneAndUpdate(
-    { _id: decoded._id, refreshTokens: token },   
-    [
-      {
-        $set: {     //sets the fields
-          refreshTokens: {
-            $concatArrays: [
-              { $filter: { input: "$refreshTokens", cond: { $ne: ["$$this", token] } } },  //filter the refreshTokens array and remove this(old) refresh token 
-              [newRefreshToken],                          //in that filtered array, add this array through $concatArrays 
-            ],
-          },
-        },
-      },
-    ],
-    { new: true }     //return the document after the update applied.
+  const replacement = generateRefreshToken({ _id: decoded._id }, token)
+  // MongoDB checks the old token and replaces it in one atomic update.
+  let user = await User.findOneAndUpdate(
+    { _id: decoded._id, refreshTokens: token, isBanned: false },
+    [{ $set: { refreshTokens: { $concatArrays: [
+      { $filter: { input: "$refreshTokens", cond: { $ne: ["$$this", token] } } },
+      [replacement],
+    ] } } }],
+    { new: true }
   )
-
-    if (!user) {
-       throw new ApiError(401, "Invalid refresh token")
-    }
-
+  let refreshToken = replacement
+  if (!user) {
+    // Another request may already have rotated this token. Reuse its replacement briefly.
+    user = await User.findOne({ _id: decoded._id, isBanned: false })
+    const recent = user && findRecentRefreshSuccessor(user.refreshTokens, token, decoded._id)
+    if (!user || !recent) throw new ApiError(401, "Invalid refresh token")
+    refreshToken = recent
+  }
 
    const payload = {
     _id: user._id.toString(),
@@ -342,23 +324,28 @@ export const refreshTokenService = async (token: string): Promise<TokenResult> =
    const newAccessToken = generateAccessToken(payload)
 
 
-  return { accessToken: newAccessToken, refreshToken: newRefreshToken, user: payload }
+  return { accessToken: newAccessToken, refreshToken, user: payload }
 }
 
 
 // ─── Logout ───────────────────────────────────────────────────────────────────
 export const logoutService = async (token: string): Promise<MessageResult> => {
-  const user = await User.findOne({ refreshTokens: token })
-
-  //if user is found we remove refresh  token 
-  if (user) {
-    user.refreshTokens = user.refreshTokens.filter(t => t !== token)
-    await user.save()
+  let userId: string
+  try {
+    const claims = jwt.verify(token, process.env.JWT_REFRESH_SECRET as string, { ignoreExpiration: true })
+    if (typeof claims !== "object" || typeof claims._id !== "string") return { message: "Logged out successfully" }
+    userId = claims._id
+  } catch {
+    return { message: "Logged out successfully" }
   }
 
+  // Retry if a refresh changed the token list while logout was being processed.
+  await updateSessionTokens(userId, (tokens) => {
+    const replacement = findRecentRefreshSuccessor(tokens, token, userId)
+    return tokens.filter((t) => t !== token && t !== replacement)
+  })
   return { message: "Logged out successfully" }
 }
-
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
 export const forgotPasswordService = async (email: string): Promise<MessageResult> => {
