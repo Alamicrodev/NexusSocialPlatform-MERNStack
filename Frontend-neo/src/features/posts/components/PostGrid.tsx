@@ -69,7 +69,7 @@ export function PostGrid({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {Array.from({ length: 9 }).map((_, i) => (
           <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
         ))}
@@ -83,7 +83,7 @@ export function PostGrid({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {posts.map((post) => (
           <article key={post._id} className="overflow-hidden rounded-2xl border bg-card">
             <PostThumbnail post={post} />
