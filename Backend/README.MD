@@ -72,6 +72,6 @@ npm run build
 npm start
 ```
 
-For same-origin deployments, the frontend defaults to `/api/v1` for API requests and the current origin for Socket.IO. Set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` in `Frontend-neo/.env` only when hosting the frontend separately. Vite embeds these values at build time. Set `SERVER_URL` and `CLIENT_URL` in the backend environment to the public backend URL. On Render, the repository-root build command is `cd Frontend-neo && npm ci && npm run build && cd ../Backend && npm ci && npm run build`, and the start command is `cd Backend && npm start`.
+For a same-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=/` in `Frontend-neo/.env.production` before building. Vite embeds these values in the client bundle. Set `SERVER_URL` and `CLIENT_URL` in the backend environment to the public backend URL. On Render, the repository-root build command is `cd Frontend-neo && npm ci && npm run build && cd ../Backend && npm ci && npm run build`, and the start command is `cd Backend && npm start`.
 
 If the frontend is hosted separately, point `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend URL before building, and set `CLIENT_URL` to the frontend origin.
