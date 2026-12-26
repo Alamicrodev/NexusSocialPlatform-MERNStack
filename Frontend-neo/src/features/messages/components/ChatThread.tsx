@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppSelector } from "@/app/hooks";
+import { useIsUserOnline } from "@/app/SocketProvider";
 import { useConversation } from "../hooks/useConversations";
 import { useMessages, useMarkMessagesAsRead } from "../hooks/useMessages";
 import { MessageBubble } from "./MessageBubble";
@@ -37,6 +38,7 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
   const otherParticipant = conversation?.participants.find(  //finds one 
     (p) => p._id !== currentUserId   //the user other than the current user. 
   );
+  const isOnline = useIsUserOnline(otherParticipant?._id);
 
   
   //get messages in the conversation
@@ -171,7 +173,7 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
             </Avatar></button>
             <div className="flex flex-col">
               <button type="button" className="text-left text-sm font-semibold leading-tight text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => navigate(`/u/${otherParticipant.username}`)}>{otherParticipant.username}</button>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />Online</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden="true" className={"h-2 w-2 shrink-0 rounded-full " + (isOnline ? "bg-emerald-500" : "bg-muted-foreground/40")} />{isOnline ? "Online" : "Offline"}</span>
             </div>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger aria-label="Conversation options" className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
