@@ -1,6 +1,6 @@
 # NEXUS — Full-Stack Social Media Platform | [Live PERN Demo](https://nexussocialplatform-pernstack.onrender.com)
 
-<img src="./Frontend/public/nexus.gif" alt="Demo" width="700">
+<img src="./Frontend-neo/public/nexus.gif" alt="Demo" width="700">
 
 > **Note:** The MERN project is not currently hosted online; the live demo above uses the PERN version. Follow the [Local Setup Guide](#local-setup-guide) below to run the MERN project on your machine.
 
@@ -50,7 +50,7 @@ I wanted to build something that helps people connect, and that would challenge 
 - **Validation & Docs:** Zod, `@asteasolutions/zod-to-openapi`, `swagger-ui-express`
 - **Media, Email & Jobs:** Cloudinary, Multer, Brevo (HTTPS API), Nodemailer (SMTP option), `node-cron`, Stripe
 
-### Frontend
+### Frontend (Neo UI)
 - **Framework & Build Tool:** React 19, TypeScript, Vite
 - **State & Data Fetching:** Redux Toolkit (`react-redux`), TanStack Query (`@tanstack/react-query`)
 - **Routing & HTTP:** React Router, Axios
@@ -92,9 +92,9 @@ Make sure you have the following installed/available before running the project:
 
 ### 2. Frontend Setup
 
-1. Open a new terminal and navigate to the `Frontend` directory:
+1. Open a new terminal and navigate to the `Frontend-neo` directory:
    ```bash
-   cd Frontend
+   cd Frontend-neo
    ```
 2. Install dependencies:
    ```bash
@@ -116,10 +116,10 @@ Once both servers are running, open the local URL printed by Vite (typically `ht
 
 ### Production: let the backend serve the frontend
 
-The backend automatically serves the frontend when it finds a production build at `Frontend/dist`. Build that folder before starting the backend:
+The backend automatically serves the frontend when it finds a production build at `Frontend-neo/dist`. Build that folder before starting the backend:
 
 ```bash
-cd Frontend
+cd Frontend-neo
 npm install
 npm run build
 cd ../Backend
@@ -128,6 +128,6 @@ npm run build
 npm start
 ```
 
-For this single-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend/.env` before running the frontend build. Vite embeds these values into the built files. Set backend `SERVER_URL` and `CLIENT_URL` to the deployed backend URL. On Render, from the repository root, use build command `cd Frontend && npm ci && npm run build && cd ../Backend && npm ci && npm run build` and start command `cd Backend && npm start`.
+For this single-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend-neo/.env` before running the frontend build. Vite embeds these values into the built files. Set backend `SERVER_URL` and `CLIENT_URL` to the deployed backend URL. On Render, from the repository root, use build command `cd Frontend-neo && npm ci && npm run build && cd ../Backend && npm ci && npm run build` and start command `cd Backend && npm start`.
 
-You can also host the frontend separately. In that setup, build and deploy `Frontend/dist` to your frontend host, set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend's public URL before building, and set the backend's `CLIENT_URL` to the frontend origin.
+You can also host the frontend separately. In that setup, build and deploy `Frontend-neo/dist` to your frontend host, set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend's public URL before building, and set the backend's `CLIENT_URL` to the frontend origin.

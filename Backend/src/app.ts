@@ -57,7 +57,7 @@ import passport from "./config/passport"   //we are not using googleOauth yet
 
 
 // load react build from production 
-const frontendBuildPath = path.join(__dirname, "..", "..", "Frontend", "dist")  // Vite outputs to /dist
+const frontendBuildPath = path.join(__dirname, "..", "..", "Frontend-neo", "dist")  // Vite outputs to /dist
 const frontendBuildExists = fs.existsSync(frontendBuildPath)
 
 
