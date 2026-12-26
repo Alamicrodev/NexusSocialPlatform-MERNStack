@@ -60,10 +60,10 @@ This is the backend API and WebSocket server for **NEXUS**, a full-stack social 
 
 ## Serve the frontend from this backend
 
-The Express app serves the React frontend when `../Frontend/dist` exists. From the repository root, build the frontend first, then build and start the backend:
+The Express app serves the React frontend when `../Frontend-neo/dist` exists. From the repository root, build the frontend first, then build and start the backend:
 
 ```bash
-cd Frontend
+cd Frontend-neo
 npm install
 npm run build
 cd ../Backend
@@ -72,6 +72,6 @@ npm run build
 npm start
 ```
 
-Before building for a same-origin deployment, set `VITE_API_BASE_URL=/api/v1` and `VITE_SOCKET_URL=` in `Frontend/.env`; Vite embeds these values at build time. Set `SERVER_URL` and `CLIENT_URL` in the backend environment to the public backend URL. On Render, the repository-root build command is `cd Frontend && npm ci && npm run build && cd ../Backend && npm ci && npm run build`, and the start command is `cd Backend && npm start`.
+For same-origin deployments, the frontend defaults to `/api/v1` for API requests and the current origin for Socket.IO. Set `VITE_API_BASE_URL` and `VITE_SOCKET_URL` in `Frontend-neo/.env` only when hosting the frontend separately. Vite embeds these values at build time. Set `SERVER_URL` and `CLIENT_URL` in the backend environment to the public backend URL. On Render, the repository-root build command is `cd Frontend-neo && npm ci && npm run build && cd ../Backend && npm ci && npm run build`, and the start command is `cd Backend && npm start`.
 
 If the frontend is hosted separately, point `VITE_API_BASE_URL` and `VITE_SOCKET_URL` to the backend URL before building, and set `CLIENT_URL` to the frontend origin.
